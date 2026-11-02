@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'singleton'
-require 'active_support/core_ext/name_error'
 require 'active_decorator/helpers'
 require 'active_decorator/decorated'
 
@@ -62,23 +61,22 @@ module ActiveDecorator
       return @decorators[model_class] if @decorators.key? model_class
 
       decorator_name = "#{model_class.name}#{ActiveDecorator.config.decorator_suffix}"
-      d = decorator_name.constantize
-      unless Class === d
+      # safe_constantize returns nil when the decorator constant is missing, but re-raises
+      # NameErrors that were raised from inside the decorator module while loading it
+      d = decorator_name.safe_constantize
+      if d.nil?
+        if model_class.respond_to?(:base_class) && (model_class.base_class != model_class)
+          @decorators[model_class] = decorator_for model_class.base_class
+        else
+          # Cache nil results
+          @decorators[model_class] = nil
+        end
+      elsif Class === d
+        # Cache nil results
+        @decorators[model_class] = nil
+      else
         d.send :include, ActiveDecorator::Helpers
         @decorators[model_class] = d
-      else
-        # Cache nil results
-        @decorators[model_class] = nil
-      end
-    rescue NameError => e
-      # Re-raise NameErrors that were raised from inside the decorator module while loading it
-      raise unless e.missing_name?(decorator_name)
-
-      if model_class.respond_to?(:base_class) && (model_class.base_class != model_class)
-        @decorators[model_class] = decorator_for model_class.base_class
-      else
-        # Cache nil results
-        @decorators[model_class] = nil
       end
     end
 

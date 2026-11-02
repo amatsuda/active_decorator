@@ -78,6 +78,11 @@ class DecoratorErrorHandlingTest < Test::Unit::TestCase
     err = assert_raises(NameError) { ActiveDecorator::Decorator.instance.decorate Typo.new }
     assert_equal :NonExistentHelper, err.name
   end
+
+  test "objects whose namespace delegates const_missing elsewhere are returned undecorated" do
+    uri = URI.parse('/foo')
+    assert_equal uri, ActiveDecorator::Decorator.instance.decorate(uri)
+  end
 end
 
 class DecoratorRespondToTest < Test::Unit::TestCase
