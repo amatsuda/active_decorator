@@ -1,3 +1,8 @@
+## 1.6.1
+
+* Fixed a regression in 1.6.0 where decorating an object whose namespace forwards `const_missing` elsewhere (e.g. `URI::Generic`) raised NameError [#131, reported by @fanglang]
+
+
 ## 1.6.0
 
 * Don't swallow NameError raised from inside a decorator module while loading it. Previously such an error was silently rescued and the decorator just disappeared
