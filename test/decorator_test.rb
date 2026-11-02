@@ -80,6 +80,12 @@ class DecoratorErrorHandlingTest < Test::Unit::TestCase
   end
 
   test "objects whose namespace delegates const_missing elsewhere are returned undecorated" do
+    # Rails' classic autoloader and URI.const_missing keep calling each other until the stack overflows
+    # on any lookup of a missing URI constant (e.g. plain `URI::Foo`), regardless of ActiveDecorator
+    if defined?(ActiveSupport::Dependencies::ModuleConstMissing) && Module.ancestors.include?(ActiveSupport::Dependencies::ModuleConstMissing)
+      omit "URI.const_missing loops with the classic autoloader"
+    end
+
     uri = URI.parse('/foo')
     assert_equal uri, ActiveDecorator::Decorator.instance.decorate(uri)
   end
